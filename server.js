@@ -71,7 +71,11 @@ ${message}`;
 // ── Routes ──────────────────────────────────────────────────────────────────
 app.get('/', (req, res) => {
     if (!req.session.history) req.session.history = [];
-    res.render('homepage', { history: req.session.history, error: null });
+    // res.render('homepage', { history: req.session.history, error: null });
+    const error = req.session.error || null;
+    req.session.error = null;
+
+    res.render('homepage', { history: req.session.history, error });
 });
 
 app.post('/analyze', async (req, res) => {
@@ -79,10 +83,12 @@ app.post('/analyze', async (req, res) => {
     const { message } = req.body;
 
     if (!message || !message.trim()) {
-        return res.render('homepage', {
-            history: req.session.history,
-            error: 'Please paste a message to analyse.'
-        });
+        // return res.render('homepage', {
+        //     history: req.session.history,
+        //     error: 'Please paste a message to analyse.'
+        // });
+        req.session.error = 'Please paste a message to analyse.';
+        return res.redirect('/');
     }
 
     try {
@@ -93,13 +99,17 @@ app.post('/analyze', async (req, res) => {
             result,
             time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
         });
-        res.render('homepage', { history: req.session.history, error: null });
+        // res.render('homepage', { history: req.session.history, error: null })
+        
+        res.redirect('/');;
     } catch (err) {
         console.error('Analysis error:', err.message);
-        res.render('homepage', {
-            history: req.session.history,
-            error: 'Analysis failed. Check your GEMINI_API_KEY in .env or try again.'
-        });
+        // res.render('homepage', {
+        //     history: req.session.history,
+        //     error: 'Analysis failed. Check your GEMINI_API_KEY in .env or try again.'
+        // });
+                req.session.error = 'Analysis failed. Check your GEMINI_API_KEY or try again.';
+        res.redirect('/');
     }
 });
 
